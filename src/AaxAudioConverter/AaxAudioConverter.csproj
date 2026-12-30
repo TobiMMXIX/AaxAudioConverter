@@ -16,6 +16,7 @@
     <NuGetPackageImportStamp>
     </NuGetPackageImportStamp>
     <IsWebBootstrapper>false</IsWebBootstrapper>
+    <TargetFrameworkProfile />
     <PublishUrl>publish\</PublishUrl>
     <Install>true</Install>
     <InstallFrom>Disk</InstallFrom>
@@ -30,7 +31,6 @@
     <ApplicationVersion>1.0.0.%2a</ApplicationVersion>
     <UseApplicationTrust>false</UseApplicationTrust>
     <BootstrapperEnabled>true</BootstrapperEnabled>
-    <TargetFrameworkProfile />
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -263,11 +263,11 @@
       <SubType>Designer</SubType>
     </EmbeddedResource>
     <None Include="AaxAudioConverter.de.odt" />
-    <None Include="AaxAudioConverter.de.pdf">
+    <None Include="AaxAudioConverter.de.pdf" Condition="Exists('$(MSBuildProjectDirectory)\AaxAudioConverter.de.pdf')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Include="AaxAudioConverter.odt" />
-    <None Include="AaxAudioConverter.pdf">
+    <None Include="AaxAudioConverter.pdf" Condition="Exists('$(MSBuildProjectDirectory)\AaxAudioConverter.pdf')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
     <None Include="app.manifest" />
@@ -324,12 +324,12 @@
   <ItemGroup>
     <None Include="AaxAudioConverter.latest.de.rtf" />
     <None Include="AaxAudioConverter.latest.rtf" />
-    <Content Include="ffmpeg.exe">
+    <Content Include="ffmpeg.exe" Condition="Exists('$(MSBuildProjectDirectory)\ffmpeg.exe')">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </Content>
     <Content Include="Resources\hidden features de.png" />
     <Content Include="Resources\hidden features en.png" />
-    <None Include="ffmpeg64.exe">
+    <None Include="ffmpeg64.exe" Condition="Exists('$(MSBuildProjectDirectory)\ffmpeg64.exe')">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
     <Content Include="FodyWeavers.xml" />
