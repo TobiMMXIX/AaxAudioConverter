@@ -78,7 +78,7 @@ namespace audiamus.aaxconv.lib {
         if (string.IsNullOrWhiteSpace (author) || isNonAuthor (author))
           continue;
 
-        // Aliasse und Duplikate, auch über Schreibvarianten hinweg
+        // Resolve aliases and remove duplicates, including spelling variants.
         string name = resolveAlias (author);
         if (!seen.Add (authorKey (name)))
           continue;
@@ -94,7 +94,7 @@ namespace audiamus.aaxconv.lib {
       contains (author, "editor") ||       // editor
       contains (author, "—") ||            // role suffix in JSON authors ("Name — Other", "Name — Narrator")
       contains (author, "–") ||            // role suffix with en dash
-      _authorExclusions.Value.Contains (authorKey (author));  // Dummy-/Junk-Liste
+      _authorExclusions.Value.Contains (authorKey (author));  // Excluded dummy/junk entries
 
     private static bool contains (string s, string pattern) =>
       s.IndexOf (pattern, StringComparison.OrdinalIgnoreCase) >= 0;
@@ -109,8 +109,9 @@ namespace audiamus.aaxconv.lib {
       return sb.ToString ();
     }
 
-    // Aliasse für Autoren-Namensvarianten aus "AuthorAliases.txt" im AppData-Verzeichnis.
-    // Format pro Zeile: Kanonischer Name = Variante 1; Variante 2
+    // Aliases for author name variants from "AuthorAliases.txt" in the AppData directory.
+    // Format per line: Canonical name = Variant 1; Variant 2
+    // Example: J.R.R. Tolkien = J. R. R. Tolkien
     private static readonly Lazy<Dictionary<string, string>> _authorAliases =
       new Lazy<Dictionary<string, string>> (loadAuthorAliases);
 
@@ -155,7 +156,7 @@ namespace audiamus.aaxconv.lib {
       return result;
     }
 
-    // Ausschlussliste für Dummy-/Junk-Einträge aus "AuthorExclusions.txt" (ein Eintrag pro Zeile).
+    // Exclusion list for dummy/junk entries from "AuthorExclusions.txt" (one entry per line).
     private static readonly Lazy<HashSet<string>> _authorExclusions =
       new Lazy<HashSet<string>> (loadAuthorExclusions);
 
