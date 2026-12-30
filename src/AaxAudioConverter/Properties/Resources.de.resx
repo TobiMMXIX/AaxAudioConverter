@@ -386,6 +386,9 @@ Jetzt installieren? (Schließt das derzeitige {2}-Fenster.)</value>
   <data name="OpenFile" xml:space="preserve">
     <value>Audible-Dateien hinzufügen</value>
   </data>
+  <data name="OpenFolder" xml:space="preserve">
+    <value>Audible-Ordner hinzufügen</value>
+  </data>
   <data name="adjust" xml:space="preserve">
     <value>Justieren</value>
   </data>

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -17,7 +18,12 @@ namespace audiamus.aaxconv.lib {
     const string ASIN_JSON_PATTERN = "??????????.json";
     const string SERIES_TITLES = "series_titles_";
 
-    private readonly HashSet<string> _discardedFiles = new HashSet<string> ();
+    // Filenames whose products did not match a SKU, shared across instances and threads.
+    private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> _discardedFilesBySku =
+      new ConcurrentDictionary<string, ConcurrentDictionary<string, byte>> ();
+
+    private static ConcurrentDictionary<string, byte> discardedFilesFor (string sku) =>
+      _discardedFilesBySku.GetOrAdd (sku ?? string.Empty, _ => new ConcurrentDictionary<string, byte> ());
 
 
     public void GetSimsBySeries (Book.Part part, bool fileOnly = false) {
@@ -32,6 +38,11 @@ namespace audiamus.aaxconv.lib {
       if (!succ)
         findSeriesFile (part, fileOnly, SERIES_TITLES, getProductsMulti);
     }
+
+    // Locates the series_titles_ASIN.json file without changing ExternalMeta,
+    // either directly by ASIN or by SKU scan (multipart books).
+    public AA.AsinJsonFile FindSeriesTitlesFile (Book.Part part) =>
+      findSeriesFileDirectOrSku (part, true, SERIES_TITLES, getProductsMulti);
 
     private bool findSeriesFile (Book.Part part, bool fileOnly, string filePrefix, GetProductsDelegate getProducts) {
       try {
@@ -129,9 +140,10 @@ namespace audiamus.aaxconv.lib {
     private AA.AsinJsonFile findSeriesFileBySkuSubDir (
       Book.Part part, string subDirPath, bool fileOnly, string filePattern, GetProductsDelegate getProducts
     ) {
+      var discarded = discardedFilesFor (part.SKU);
       var filepaths = Directory.GetFiles (subDirPath, filePattern);
       var filenames = filepaths.Select (p => Path.GetFileName (p));
-      filenames = filenames.Except (_discardedFiles);
+      filenames = filenames.Where (f => !discarded.ContainsKey (f));
 
       foreach (var filename in filenames) {
         string asinfile = Path.Combine (subDirPath, filename).AsUncIfLong();
@@ -143,7 +155,7 @@ namespace audiamus.aaxconv.lib {
         if (asin != null)
           return new AA.AsinJsonFile (asinfile, asin);
 
-        _discardedFiles.Add (filename);
+        discarded.TryAdd (filename, 0);
       }
 
       return null;
@@ -164,7 +176,10 @@ namespace audiamus.aaxconv.lib {
         string sku = product?.sku;
         string skuLite = product?.sku_lite;
 
-        if (part.SKU.StartsWith (sku) || part.SKU.StartsWith (skuLite)) {
+        bool skuMatch = !sku.IsNullOrWhiteSpace () && part.SKU.StartsWith (sku);
+        bool skuLiteMatch = !skuLite.IsNullOrWhiteSpace () && part.SKU.StartsWith (skuLite);
+
+        if (skuMatch || skuLiteMatch) {
           Log (3, this, () => $"ASIN={product.asin}, SKU(lite)={product.sku_lite}");
           if (!fileOnly)
             extractMetaData (product, part);

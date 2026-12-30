@@ -47,6 +47,9 @@ namespace audiamus.aaxconv.lib {
     private readonly DegreeOfParallelism _degreeOfParallelismLimit;
     private readonly List<FileError> _fileErrors = new List<FileError> ();
 
+    // series title -> main author (author took part in a majority of the books)
+    private Dictionary<string, string> _seriesMainAuthors;
+
     #endregion Private Fields
     #region Public Properties
 
@@ -190,9 +193,14 @@ namespace audiamus.aaxconv.lib {
         book.AddPart (fileItem, part);
       } else
         book = new Book (fileItem);
+      getContentMetadata (book.Parts[0]);
       book.InitAuthorTitle (Settings);
       return (book.TagCaption.Title, book.FileCaption.Title);
     }
+
+    // Async variant for UI callers: metadata loading can be slow (folder scans).
+    public async Task<(string tag, string file)> TitlePreviewAsync (AaxFileItem fileItem) =>
+      await Task.Run (() => TitlePreview (fileItem));
 
     public string SortingTitleWithPart (AaxFileItem fileItem) {
       var (match, sortingTitle, partNameStub, part) = parseTitleForPart (fileItem.BookTitle);
@@ -487,6 +495,8 @@ namespace audiamus.aaxconv.lib {
 
     private void convertBooksParallel (IEnumerable<Book> books) {
       Log (2, this, () => $"#books={books.Count ()}, #parts={books.SelectMany (b => b.Parts).Count ()}");
+
+      _seriesMainAuthors = Settings.WithSeriesTitle ? determineSeriesMainAuthors (books) : null;
 
       initMultiBookInitDirectoryQuestion (books);
 
@@ -2112,10 +2122,101 @@ namespace audiamus.aaxconv.lib {
       if (Settings.FlatFolders)
         outDir = initDirectory (book, null, flatDir (book));
       else
-        outDir = initDirectory (book, book.AuthorFile, book.TitleFile);
+        outDir = initDirectory (book, folderAuthor (book), book.TitleFile);
       Log (3, this, () => $"\"{book.SortingTitle.Shorten()}\", outDir=\"{outDir.SubstitUser ()}\"");
       return outDir;
     }
+
+    // Books of a series are bundled under the author who took part in a majority of its books.
+    private string folderAuthor (Book book) {
+      if (book.CustomNames?.AuthorFile != null || !book.HasSeries || _seriesMainAuthors is null)
+        return book.AuthorFile;
+
+      string series = book.ExternalMeta.SeriesString ();
+      return _seriesMainAuthors.TryGetValue (series, out string mainAuthor) ? mainAuthor : book.AuthorFile;
+    }
+
+    // Determines for each series the author that took part in a majority of its books.
+    private Dictionary<string, string> determineSeriesMainAuthors (IEnumerable<Book> books) {
+      var result = new Dictionary<string, string> (StringComparer.OrdinalIgnoreCase);
+      var seriesBooks = new Dictionary<string, List<Book>> (StringComparer.OrdinalIgnoreCase);
+
+      // Load the product details of all books in parallel - the main performance factor upfront.
+      Parallel.ForEach (books, parallelOptions (DegreeOfParallelismLimit.Book), ensureSeriesMeta);
+
+      foreach (var book in books) {
+        if (!book.HasSeries)
+          continue;
+
+        string series = book.ExternalMeta.SeriesString ();
+        if (series.IsNullOrWhiteSpace ())
+          continue;
+
+        if (!seriesBooks.TryGetValue (series, out var list))
+          seriesBooks[series] = list = new List<Book> ();
+        list.Add (book);
+      }
+
+      foreach (var kvp in seriesBooks) {
+        if (kvp.Value.Count < 2)
+          continue;
+
+        string mainAuthor = findSeriesMainAuthor (kvp.Value);
+        if (!mainAuthor.IsNullOrWhiteSpace ())
+          result[kvp.Key] = mainAuthor.Prune ();
+      }
+
+      return result;
+    }
+
+    // Loads the Audible product details (series) of a book, if not already loaded.
+    private void ensureSeriesMeta (Book book) {
+      if (book.ExternalMeta != null)
+        return;
+
+      foreach (var part in book.Parts) {
+        var afi = part.AaxFileItem;
+        if (afi.ContentMetadataFile is null) {
+          var appMetadata = new AudibleAppContentMetadata ();
+          appMetadata.GetContentMetadata (part, AudibleAppContentMetadata.EFlags.skuOnly);
+        }
+
+        // new instance per part (the discard cache is keyed by SKU and shared)
+        var simsBySeries = new AudibleAppSimsBySeries ();
+        simsBySeries.GetSimsBySeries (part);
+        if (book.ExternalMeta != null)
+          return;
+      }
+    }
+
+    // The author who took part in a majority of the books of the series.
+    private static string findSeriesMainAuthor (List<Book> seriesBooks) {
+      var counts = new Dictionary<string, int> (StringComparer.Ordinal);
+      var names = new Dictionary<string, string> (StringComparer.Ordinal);
+
+      foreach (var book in seriesBooks) {
+        string[] authors = authorsOf (book);
+        if (authors is null || authors.Length == 0)
+          continue;
+
+        foreach (string author in authors) {
+          string key = AaxFileItem.authorKey (author);
+          if (!names.ContainsKey (key))
+            names[key] = author;
+        }
+        foreach (string key in authors.Select (AaxFileItem.authorKey).Distinct ())
+          counts[key] = counts.TryGetValue (key, out int n) ? n + 1 : 1;
+      }
+
+      int majority = seriesBooks.Count / 2 + 1;
+      return counts
+        .Where (kvp => kvp.Value >= majority)
+        .OrderByDescending (kvp => kvp.Value)
+        .Select (kvp => names[kvp.Key])
+        .FirstOrDefault ();
+    }
+
+    private static string[] authorsOf (Book book) => book.EffectiveAuthors ();
 
     private string flatDir (Book book) {
       if (Settings.FlatFolders)

@@ -181,6 +181,13 @@
   <data name="btnAddFile.Text" xml:space="preserve">
     <value>Hinzufügen...</value>
   </data>
+  <data name="btnAddFolder.Text" xml:space="preserve">
+    <value>Ordner hinzufügen...</value>
+  </data>
+  <data name="btnAddFolder.ToolTip" xml:space="preserve">
+    <value>Ordner öffnen und alle AAX- oder AA-Dateien
+in diesem und allen Unterordnern zur Liste hinzufügen.</value>
+  </data>
   <data name="btnAddFile.ToolTip" xml:space="preserve">
     <value>AAX- oder AA-Dateien öffnen 
 und zu Liste hinzufügen. 

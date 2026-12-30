@@ -147,9 +147,12 @@ namespace audiamus.aaxconv {
 
     }
 
-    private void setTitle (bool update) {
+    private async void setTitle (bool update) {
       txtBoxTitleSource.Text = _fileItem.BookTitle;
-      var (tag, file) = Previewer.TitlePreview (_fileItem);
+      var fileItem = _fileItem;
+      var (tag, file) = await Previewer.TitlePreviewAsync (fileItem);
+      if (!ReferenceEquals (fileItem, _fileItem))
+        return;   // selection changed while loading
 
       if (!update || !isCustomized (txtBoxTitleTag))
         txtBoxTitleTag.Text = tag;

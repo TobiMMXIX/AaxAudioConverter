@@ -113,7 +113,23 @@ namespace audiamus.aux.ex {
       if (s is null)
         return null;
       string pruned = s.Prune (null);
-      pruned = pruned.Trim ('.');
+
+      // Collapse runs of whitespace into single spaces.
+      var sb = new StringBuilder (pruned.Length);
+      bool inWhitespace = false;
+      foreach (char c in pruned) {
+        if (char.IsWhiteSpace (c)) {
+          if (!inWhitespace) {
+            sb.Append (' ');
+            inWhitespace = true;
+          }
+          continue;
+        }
+        sb.Append (c);
+        inWhitespace = false;
+      }
+
+      pruned = sb.ToString ().Trim ().Trim ('.').Trim ();
       return pruned;
     }
 

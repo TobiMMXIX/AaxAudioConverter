@@ -1,6 +1,8 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using audiamus.aux.ex;
 using AA = audiamus.aaxconv.lib.AudibleAppContentMetadata;
 using static audiamus.aux.Logging;
@@ -18,7 +20,11 @@ namespace audiamus.aaxconv.lib {
     public long FileSize { get; internal set; }
     public DateTime FileDate { get; internal set; }
     public string BookTitle { get; internal set; }
-    public string [] Authors { get; internal set; }
+    private string[] _authors;
+    public string [] Authors {
+      get => _authors;
+      internal set => _authors = filterAuthors (value);
+    }
     public string Author => Authors.Combine (); 
     public string [] Narrators { get; internal set; }
     public string Narrator => Narrators.Combine ();
@@ -56,6 +62,124 @@ namespace audiamus.aaxconv.lib {
 
     public override string ToString () {
       return $"{Author} - {BookTitle}";
+    }
+
+    // Drop non-author entries (translators, editors, dummies) and duplicates.
+    private static string[] filterAuthors (string[] authors) => CleanAuthors (authors);
+
+    // Filters non-author entries, resolves aliases and removes duplicates.
+    internal static string[] CleanAuthors (IEnumerable<string> authors) {
+      if (authors is null)
+        return null;
+
+      var result = new List<string> ();
+      var seen = new HashSet<string> ();
+      foreach (string author in authors) {
+        if (string.IsNullOrWhiteSpace (author) || isNonAuthor (author))
+          continue;
+
+        // Aliasse und Duplikate, auch über Schreibvarianten hinweg
+        string name = resolveAlias (author);
+        if (!seen.Add (authorKey (name)))
+          continue;
+
+        result.Add (name);
+      }
+      return result.ToArray ();
+    }
+
+    private static bool isNonAuthor (string author) =>
+      contains (author, "übersetzer") ||   // translator (de)
+      contains (author, "translator") ||   // translator (en)
+      contains (author, "editor") ||       // editor
+      contains (author, "—") ||            // role suffix in JSON authors ("Name — Other", "Name — Narrator")
+      contains (author, "–") ||            // role suffix with en dash
+      _authorExclusions.Value.Contains (authorKey (author));  // Dummy-/Junk-Liste
+
+    private static bool contains (string s, string pattern) =>
+      s.IndexOf (pattern, StringComparison.OrdinalIgnoreCase) >= 0;
+
+    // Comparison key: ignores case, dots, hyphens and whitespace.
+    internal static string authorKey (string author) {
+      var sb = new StringBuilder ();
+      foreach (char c in author) {
+        if (char.IsLetterOrDigit (c))
+          sb.Append (char.ToLowerInvariant (c));
+      }
+      return sb.ToString ();
+    }
+
+    // Aliasse für Autoren-Namensvarianten aus "AuthorAliases.txt" im AppData-Verzeichnis.
+    // Format pro Zeile: Kanonischer Name = Variante 1; Variante 2
+    private static readonly Lazy<Dictionary<string, string>> _authorAliases =
+      new Lazy<Dictionary<string, string>> (loadAuthorAliases);
+
+    internal static IReadOnlyDictionary<string, string> AuthorAliases => _authorAliases.Value;
+
+    private static string resolveAlias (string author) {
+      string key = authorKey (author);
+      return AuthorAliases.TryGetValue (key, out string canonical) ? canonical : author;
+    }
+
+    private static Dictionary<string, string> loadAuthorAliases () {
+      var result = new Dictionary<string, string> (StringComparer.Ordinal);
+      string file = Path.Combine (audiamus.aux.ApplEnv.LocalApplDirectory, "AuthorAliases.txt");
+      try {
+        if (!File.Exists (file))
+          return result;
+
+        foreach (string line in File.ReadAllLines (file)) {
+          string l = line.Trim ();
+          if (l.Length == 0 || l.StartsWith ("#") || l.StartsWith ("//"))
+            continue;
+
+          int pos = l.IndexOf ('=');
+          if (pos <= 0)
+            continue;
+
+          string canonical = l.Substring (0, pos).Trim ();
+          if (canonical.Length == 0)
+            continue;
+
+          foreach (string variant in l.Substring (pos + 1).Split (';')) {
+            string v = variant.Trim ();
+            if (v.Length > 0)
+              result[authorKey (v)] = canonical;
+          }
+          result[authorKey (canonical)] = canonical;
+        }
+        Log (2, typeof (AaxFileItem), () => $"AuthorAliases: {result.Count} Einträge aus \"{file.SubstitUser ()}\"");
+      } catch (Exception exc) {
+        Log (1, typeof (AaxFileItem), () => $"AuthorAliases: {exc.ToShortString ()}");
+      }
+      return result;
+    }
+
+    // Ausschlussliste für Dummy-/Junk-Einträge aus "AuthorExclusions.txt" (ein Eintrag pro Zeile).
+    private static readonly Lazy<HashSet<string>> _authorExclusions =
+      new Lazy<HashSet<string>> (loadAuthorExclusions);
+
+    private static HashSet<string> loadAuthorExclusions () {
+      var result = new HashSet<string> (StringComparer.Ordinal);
+      string file = Path.Combine (audiamus.aux.ApplEnv.LocalApplDirectory, "AuthorExclusions.txt");
+      try {
+        if (!File.Exists (file))
+          return result;
+
+        foreach (string line in File.ReadAllLines (file)) {
+          string l = line.Trim ();
+          if (l.Length == 0 || l.StartsWith ("#") || l.StartsWith ("//"))
+            continue;
+
+          string key = authorKey (l);
+          if (key.Length > 0)
+            result.Add (key);
+        }
+        Log (2, typeof (AaxFileItem), () => $"AuthorExclusions: {result.Count} Einträge aus \"{file.SubstitUser ()}\"");
+      } catch (Exception exc) {
+        Log (1, typeof (AaxFileItem), () => $"AuthorExclusions: {exc.ToShortString ()}");
+      }
+      return result;
     }
 
     public bool Equals (AaxFileItem other) {

@@ -60,7 +60,8 @@ namespace audiamus.aaxconv.lib {
 
         if (part.AaxFileItem.ContentMetadataFile is null) {
           var appMetadadata = new AudibleAppContentMetadata ();
-          appMetadadata.GetContentMetadata (part, true);
+          // skuOnly: locate the file and read the SKU for the series titles lookup
+          appMetadadata.GetContentMetadata (part, AudibleAppContentMetadata.EFlags.skuOnly);
         }
 
         var cmf = part.AaxFileItem.ContentMetadataFile;
@@ -86,12 +87,17 @@ namespace audiamus.aaxconv.lib {
         copyMetaFie (outdir, cmf);
 
         if (!simsBySeriesCopied) {
-          if (part.AaxFileItem.SimsBySeriesFile is null) {
-            var appSimsBySeries = new AudibleAppSimsBySeries ();
+          var appSimsBySeries = new AudibleAppSimsBySeries ();
+          if (part.AaxFileItem.SimsBySeriesFile is null)
             appSimsBySeries.GetSimsBySeries (part, true);
-          }
           var smf = part.AaxFileItem.SimsBySeriesFile;
           copyMetaFie (outdir, smf);
+
+          // also copy the series titles file, if present
+          var stf = appSimsBySeries.FindSeriesTitlesFile (part);
+          if (stf?.Filename != null &&
+              !string.Equals (stf.Filename, smf?.Filename, StringComparison.InvariantCultureIgnoreCase))
+            copyMetaFie (outdir, stf);
           simsBySeriesCopied = true;
         }
       }

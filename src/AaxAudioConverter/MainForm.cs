@@ -781,6 +781,33 @@ namespace audiamus.aaxconv {
       await addFilesAsync (filenames);
     }
 
+    private async void btnAddFolder_Click (object sender, EventArgs e) {
+      using (var dlg = new FolderBrowserDialog {
+        Description = $"{this.Text}: {R.OpenFolder}",
+        SelectedPath = Settings.InputDirectory.IsNullOrWhiteSpace () ? DefaultInputDirectory : Settings.InputDirectory,
+      }) {
+        if (dlg.ShowDialog (this) != DialogResult.OK)
+          return;
+
+        string[] filenames;
+        try {
+          filenames = Directory.EnumerateFiles (dlg.SelectedPath, "*", SearchOption.AllDirectories)
+            .Where (isSupportedFile)
+            .ToArray ();
+        } catch (Exception exc) {
+          MsgBox.Show (this, exc.Message, this.Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+          return;
+        }
+
+        await addFilesAsync (filenames);
+      }
+    }
+
+    private static bool isSupportedFile (string path) {
+      string ext = Path.GetExtension (path).ToLowerInvariant ();
+      return ext == AaxFileItem.EXT_AAX || ext == AaxFileItem.EXT_AA;
+    }
+
     private void btnRem_Click (object sender, EventArgs e) {
       var result = MsgBox.Show (this, R.MsgRemSelFiles, this.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
       if (result != DialogResult.Yes)

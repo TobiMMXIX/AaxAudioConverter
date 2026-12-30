@@ -115,6 +115,18 @@ namespace audiamus.aaxconv.lib {
 
     public string AuthorTag => CustomNames?.AuthorTag ?? TagCaption.Author;
     public string AuthorFile => CustomNames?.AuthorFile ?? FileCaption.Author;
+
+    // Authors from the Audible product details (JSON) if available and usable,
+    // otherwise from the first part's tags. Filters, aliases and dedup apply.
+    internal string[] EffectiveAuthors () {
+      var jsonAuthors = ExternalMeta?.Authors;
+      if (jsonAuthors != null) {
+        string[] cleaned = AaxFileItem.CleanAuthors (jsonAuthors);
+        if (!cleaned.IsNullOrEmpty ())
+          return cleaned;
+      }
+      return Parts.Count > 0 ? Parts[0].AaxFileItem.Authors : null;
+    }
     public string TitleTag => CustomNames?.TitleTag ?? TagCaption.Title;
     public string TitleFile => CustomNames?.TitleFile ?? FileCaption.Title;
 
@@ -251,12 +263,10 @@ namespace audiamus.aaxconv.lib {
 
       initRegexTitle (settings);
 
-      var fi = Parts[0].AaxFileItem;
-
       string title = SortingTitle;
-      if (settings.LongBookTitle != ELongTitle.no) 
+      if (settings.LongBookTitle != ELongTitle.no)
         title = title.Replace (" -:", ":");
-      
+
       Match match = _rgxTitle.Match (title);
       if (match.Success)
         title = match.Groups[1].Value.Trim ();
@@ -269,7 +279,7 @@ namespace audiamus.aaxconv.lib {
 
       title = makeLongBookTitle (title, settings);
 
-      TagCaption = new Caption (fi.Author, title);
+      TagCaption = new Caption (EffectiveAuthors ().Combine (), title);
       Log (3, this, () => $"{nameof (TagCaption)}: {TagCaption}");
       title = PruneTitle (title);
       FileCaption = new Caption (TagCaption.Author.Prune(), title);

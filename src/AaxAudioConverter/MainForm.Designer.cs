@@ -39,6 +39,7 @@
       this.imageList1 = new System.Windows.Forms.ImageList(this.components);
       this.btnRem = new System.Windows.Forms.Button();
       this.btnAddFile = new System.Windows.Forms.Button();
+      this.btnAddFolder = new System.Windows.Forms.Button();
       this.grpBoxMode = new System.Windows.Forms.GroupBox();
       this.panelTrkLen = new System.Windows.Forms.Panel();
       this.lblDuration = new System.Windows.Forms.Label();
@@ -91,6 +92,7 @@
       this.grpBoxAaxFiles.Controls.Add(this.listViewAaxFiles);
       this.grpBoxAaxFiles.Controls.Add(this.btnRem);
       this.grpBoxAaxFiles.Controls.Add(this.btnAddFile);
+      this.grpBoxAaxFiles.Controls.Add(this.btnAddFolder);
       this.grpBoxAaxFiles.Name = "grpBoxAaxFiles";
       this.grpBoxAaxFiles.TabStop = false;
       this.toolTip1.SetToolTip(this.grpBoxAaxFiles, resources.GetString("grpBoxAaxFiles.ToolTip"));
@@ -183,6 +185,14 @@
       this.toolTip1.SetToolTip(this.btnAddFile, resources.GetString("btnAddFile.ToolTip"));
       this.btnAddFile.UseVisualStyleBackColor = true;
       this.btnAddFile.Click += new System.EventHandler(this.btnAddFile_Click);
+      // 
+      // btnAddFolder
+      // 
+      resources.ApplyResources(this.btnAddFolder, "btnAddFolder");
+      this.btnAddFolder.Name = "btnAddFolder";
+      this.toolTip1.SetToolTip(this.btnAddFolder, resources.GetString("btnAddFolder.ToolTip"));
+      this.btnAddFolder.UseVisualStyleBackColor = true;
+      this.btnAddFolder.Click += new System.EventHandler(this.btnAddFolder_Click);
       // 
       // grpBoxMode
       // 
@@ -490,6 +500,7 @@
     private System.Windows.Forms.ColumnHeader clmHdrDuration;
     private System.Windows.Forms.Button btnRem;
     private System.Windows.Forms.Button btnAddFile;
+    private System.Windows.Forms.Button btnAddFolder;
     private System.Windows.Forms.GroupBox grpBoxMode;
     private System.Windows.Forms.RadioButton radBtnChaptSplit;
     private System.Windows.Forms.RadioButton radBtnChapt;

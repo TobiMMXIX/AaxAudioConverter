@@ -805,6 +805,34 @@ Books will be sorted by author and title.</value>
   <data name="btnAddFile.Text" xml:space="preserve">
     <value>Add...</value>
   </data>
+  <data name="&gt;&gt;btnAddFolder.Type" xml:space="preserve">
+    <value>System.Windows.Forms.Button, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </data>
+  <data name="&gt;&gt;btnAddFolder.Name" xml:space="preserve">
+    <value>btnAddFolder</value>
+  </data>
+  <data name="&gt;&gt;btnAddFolder.Parent" xml:space="preserve">
+    <value>grpBoxAaxFiles</value>
+  </data>
+  <data name="btnAddFolder.Location" type="System.Drawing.Point, System.Drawing">
+    <value>98, 19</value>
+  </data>
+  <data name="btnAddFolder.Size" type="System.Drawing.Size, System.Drawing">
+    <value>150, 23</value>
+  </data>
+  <data name="btnAddFolder.TabIndex" type="System.Int32, mscorlib">
+    <value>1</value>
+  </data>
+  <data name="btnAddFolder.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
+    <value>NoControl</value>
+  </data>
+  <data name="btnAddFolder.Text" xml:space="preserve">
+    <value>Add folder...</value>
+  </data>
+  <data name="btnAddFolder.ToolTip" xml:space="preserve">
+    <value>Open a folder and add all AAX or AA files
+in it and all subfolders to the list.</value>
+  </data>
   <data name="radBtnChaptSplit.ImeMode" type="System.Windows.Forms.ImeMode, System.Windows.Forms">
     <value>NoControl</value>
   </data>
@@ -820,7 +848,7 @@ With playlist.</value>
     <value>2</value>
   </data>
   <data name="btnRem.Location" type="System.Drawing.Point, System.Drawing">
-    <value>98, 19</value>
+    <value>254, 19</value>
   </data>
   <data name="numUpDnTrkLen.Size" type="System.Drawing.Size, System.Drawing">
     <value>39, 20</value>
@@ -847,7 +875,7 @@ With playlist.</value>
     <value>grpBoxFormat</value>
   </data>
   <data name="btnRem.TabIndex" type="System.Int32, mscorlib">
-    <value>1</value>
+    <value>2</value>
   </data>
   <data name="numUpDnTrkLen.Anchor" type="System.Windows.Forms.AnchorStyles, System.Windows.Forms">
     <value>Bottom, Left</value>
